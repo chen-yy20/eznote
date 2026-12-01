@@ -30,6 +30,9 @@ final class NoteStore: ObservableObject {
         didSet { UserDefaults.standard.set(Double(outlineWidth), forKey: "outlineWidth") }
     }
     @Published var showOnboarding: Bool
+    @Published var autoCheckUpdates: Bool {
+        didSet { UserDefaults.standard.set(autoCheckUpdates, forKey: Updater.autoCheckKey) }
+    }
     /// Sidebar width when the current resize drag started.
     var outlineDragStart: CGFloat?
     @Published var showInDock: Bool {
@@ -63,6 +66,7 @@ final class NoteStore: ObservableObject {
         outlineWidth = CGFloat(UserDefaults.standard.object(forKey: "outlineWidth") as? Double ?? 140)
         showInDock = UserDefaults.standard.object(forKey: "showInDock") as? Bool ?? true
         showOnboarding = !UserDefaults.standard.bool(forKey: "onboardingDone")
+        autoCheckUpdates = UserDefaults.standard.object(forKey: Updater.autoCheckKey) as? Bool ?? true
         appearance = UserDefaults.standard.string(forKey: "appearance") ?? "system"
         Self.applyAppearance(appearance)
 

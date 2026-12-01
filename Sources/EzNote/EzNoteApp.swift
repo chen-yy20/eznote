@@ -11,6 +11,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         hotKey = HotKey(keyCode: kVK_ANSI_N, modifiers: cmdKey | optionKey) {
             MainActor.assumeIsolated { MainWindow.toggle() }
         }
+        MainActor.assumeIsolated { Updater.start() }
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
@@ -36,6 +37,9 @@ struct EzNoteApp: App {
         .windowStyle(.hiddenTitleBar)
         .defaultSize(width: 380, height: 460)
         .commands {
+            CommandGroup(after: .appInfo) {
+                Button("检查更新…") { Updater.check(userInitiated: true) }
+            }
             CommandMenu("便签") {
                 ForEach(0..<NoteStore.count, id: \.self) { i in
                     Button("便签 \(i + 1)") { store.selected = i }
@@ -104,6 +108,9 @@ struct MenuBarMenu: View {
             store.showOnboarding = true
             MainWindow.show()
         }
+        Divider()
+        Button("检查更新…（当前 \(Updater.currentVersion)）") { Updater.check(userInitiated: true) }
+        Toggle("自动检查更新", isOn: $store.autoCheckUpdates)
         Divider()
         Button("退出 EzNote") { NSApp.terminate(nil) }
             .keyboardShortcut("q")
