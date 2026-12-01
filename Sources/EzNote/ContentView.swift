@@ -62,12 +62,8 @@ struct ContentView: View {
                     }
                 }
                 .frame(width: geo.size.width, height: geo.size.height)
-                .coordinateSpace(name: "dots")
-                .contentShape(Rectangle())
-                // Dragging a dot swaps notes, so it must not drag the window.
-                .onHover { inside in MainWindow.window?.isMovableByWindowBackground = !inside }
                 .overlay(alignment: .topLeading) {
-                    if let i = store.hoveredDot, store.dragSource == nil {
+                    if let i = store.hoveredDot {
                         preview(i)
                             .frame(width: 1, height: 1, alignment: .top)
                             .offset(x: layout.center(of: i), y: geo.size.height + 2)
@@ -130,33 +126,18 @@ struct ContentView: View {
             let total = n * pitch - spacing
             return (width - total) / 2 + (pitch - spacing) / 2 + CGFloat(i) * pitch
         }
-
-        /// The dot nearest to `x`, or nil when the pointer has left the header strip.
-        func index(atX x: CGFloat, y: CGFloat) -> Int? {
-            guard abs(y) < 40 else { return nil }
-            let first = center(of: 0)
-            let i = Int(((x - first) / pitch).rounded())
-            return min(max(i, 0), NoteStore.count - 1)
-        }
     }
 
     private func preview(_ i: Int) -> some View {
         let text = store.preview(of: i)
-        return VStack(alignment: .leading, spacing: 2) {
-            HStack(spacing: 5) {
-                Circle().fill(NoteStore.colors[i]).frame(width: 7, height: 7)
-                Text("便签 \(i + 1)").font(.system(size: 11, weight: .semibold))
-                Text("⌘\(i + 1)").font(.system(size: 10)).foregroundStyle(.tertiary)
-            }
-            Text(text.isEmpty ? "空白便签" : text)
-                .font(.system(size: 11))
-                .foregroundStyle(text.isEmpty ? .tertiary : .secondary)
-                .lineLimit(2)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .padding(.horizontal, 9)
-        .padding(.vertical, 6)
-        .frame(width: 180, alignment: .leading)
+        return Text(text.isEmpty ? "空白便签" : text)
+            .font(.system(size: 11))
+            .foregroundStyle(text.isEmpty ? .tertiary : .secondary)
+            .lineLimit(2)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.horizontal, 9)
+            .padding(.vertical, 6)
+            .frame(width: 180, alignment: .leading)
         .background(.thickMaterial, in: RoundedRectangle(cornerRadius: 8))
         .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(.separator))
         .shadow(color: .black.opacity(0.12), radius: 6, y: 2)
@@ -189,41 +170,20 @@ struct ContentView: View {
         let color = NoteStore.colors[i]
         let size = layout.size
         let isSelected = store.selected == i
-        let isDragged = store.dragSource == i
-        let isTarget = store.dragTarget == i && store.dragSource != i
         return Circle()
             .fill(store.notes[i].isEmpty ? Color.clear : color)
             .overlay(Circle().strokeBorder(color, lineWidth: size < 10 ? 1.2 : 1.5))
             .frame(width: size, height: size)
-            .overlay(Circle().strokeBorder(Color.primary.opacity(0.5), lineWidth: 1.5).padding(-4).opacity(isTarget ? 1 : 0))
-            .scaleEffect(isDragged ? 1.5 : isSelected || isTarget ? 1.3 : 1)
-            .opacity(isSelected || isDragged ? 1 : 0.7)
+            .scaleEffect(isSelected ? 1.3 : 1)
+            .opacity(isSelected ? 1 : 0.7)
             .padding(DotLayout.hitPadding)
             .contentShape(Circle())
-            .offset(x: isDragged ? store.dragOffset : 0)
-            .zIndex(isDragged ? 1 : 0)
             .onTapGesture { store.selected = i }
-            .gesture(
-                DragGesture(minimumDistance: 3, coordinateSpace: .named("dots"))
-                    .onChanged { value in
-                        store.hoveredDot = nil
-                        store.dragSource = i
-                        store.dragOffset = value.translation.width
-                        store.dragTarget = layout.index(atX: value.location.x, y: value.location.y - 14)
-                    }
-                    .onEnded { _ in
-                        if let target = store.dragTarget, target != i { store.swapNotes(i, target) }
-                        store.dragSource = nil
-                        store.dragTarget = nil
-                        store.dragOffset = 0
-                    }
-            )
             .onHover { inside in
                 if inside { store.hoveredDot = i } else if store.hoveredDot == i { store.hoveredDot = nil }
             }
             .accessibilityLabel("便签 \(i + 1)")
             .animation(.easeOut(duration: 0.15), value: isSelected)
-            .animation(.easeOut(duration: 0.15), value: isTarget)
     }
 
     private var content: some View {
@@ -274,7 +234,6 @@ struct WindowConfigurator: NSViewRepresentable {
 
         override func viewDidMoveToWindow() {
             super.viewDidMoveToWindow()
-            // Set once: the header dots turn it off while hovered.
             window?.isMovableByWindowBackground = true
             apply()
         }

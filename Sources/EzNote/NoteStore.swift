@@ -37,10 +37,6 @@ final class NoteStore: ObservableObject {
     var outlineDragStart: CGFloat?
     /// Header dot under the mouse, for the content preview bubble.
     @Published var hoveredDot: Int?
-    /// Header dot being dragged, its horizontal offset, and the dot it would swap with.
-    @Published var dragSource: Int?
-    @Published var dragOffset: CGFloat = 0
-    @Published var dragTarget: Int?
     @Published var showInDock: Bool {
         didSet {
             UserDefaults.standard.set(showInDock, forKey: "showInDock")
@@ -98,15 +94,6 @@ final class NoteStore: ObservableObject {
         UserDefaults.standard.set(true, forKey: "onboardingDone")
         withAnimation(.easeOut(duration: 0.2)) { showOnboarding = false }
         DispatchQueue.main.async { EzTextView.current?.window?.makeFirstResponder(EzTextView.current) }
-    }
-
-    /// Swaps the contents of two notes; colors stay put and the selection follows the content.
-    func swapNotes(_ a: Int, _ b: Int) {
-        guard a != b else { return }
-        notes.swapAt(a, b)
-        dirty.formUnion([a, b])
-        if selected == a { selected = b } else if selected == b { selected = a }
-        flush()
     }
 
     /// First words of a note as plain text, for hover previews.
