@@ -20,6 +20,11 @@ struct ContentView: View {
             .clipped()
             footer
         }
+        .overlay {
+            if store.showOnboarding {
+                OnboardingView().transition(.opacity)
+            }
+        }
         .ignoresSafeArea(.container, edges: .top)
         .frame(minWidth: 320, minHeight: 240)
         .background(NoteStore.colors[store.selected].opacity(0.04))
@@ -33,15 +38,12 @@ struct ContentView: View {
 
     @Environment(\.openWindow) private var openWindow
     @Environment(\.colorScheme) private var colorScheme
+    /// Width of each side of the header; equal on both sides so the dots stay centered.
+    /// The leading side leaves room for the traffic-light buttons.
+    private static let headerSideWidth: CGFloat = 84
+
     private var header: some View {
-        HStack(spacing: 10) {
-            Spacer()
-            ForEach(0..<NoteStore.count, id: \.self) { i in
-                dot(i)
-            }
-            Spacer()
-        }
-        .overlay(alignment: .leading) {
+        HStack(spacing: 6) {
             Button { store.toggleOutline() } label: {
                 Image(systemName: "sidebar.left")
                     .foregroundColor(store.showOutline ? .accentColor : .secondary)
@@ -49,10 +51,18 @@ struct ContentView: View {
             .buttonStyle(.plain)
             .accessibilityLabel("目录")
             .help(store.showOutline ? "隐藏目录 (⌃⌘S)" : "显示目录 (⌃⌘S)")
-            // Leaves room for the traffic-light buttons.
-            .padding(.leading, 66)
-        }
-        .overlay(alignment: .trailing) {
+            .frame(width: Self.headerSideWidth, alignment: .trailing)
+
+            GeometryReader { geo in
+                let m = Self.dotMetrics(for: geo.size.width)
+                HStack(spacing: m.spacing) {
+                    ForEach(0..<NoteStore.count, id: \.self) { i in
+                        dot(i, size: m.size)
+                    }
+                }
+                .frame(width: geo.size.width, height: geo.size.height)
+            }
+
             HStack(spacing: 10) {
                 Button { Exporter.export(store, index: store.selected) } label: {
                     Image(systemName: "square.and.arrow.up")
@@ -76,9 +86,21 @@ struct ContentView: View {
                 .help(store.isFloating ? "取消悬浮 (⇧⌘F)" : "窗口悬浮 (⇧⌘F)")
             }
             .buttonStyle(.plain)
+            .frame(width: Self.headerSideWidth, alignment: .trailing)
         }
         .padding(.horizontal, 12)
         .frame(height: 28)
+    }
+
+    /// Shrinks the gaps first, then the dots, so all seven fit in `width`.
+    private static func dotMetrics(for width: CGFloat) -> (size: CGFloat, spacing: CGFloat) {
+        let n = CGFloat(NoteStore.count)
+        let hitPadding: CGFloat = 6
+        let full: CGFloat = 12, minSize: CGFloat = 7
+        let maxGap: CGFloat = 10, minGap: CGFloat = 1
+        let gap = min(maxGap, max(minGap, (width - n * (full + hitPadding)) / (n - 1)))
+        let size = min(full, max(minSize, (width - (n - 1) * gap) / n - hitPadding))
+        return (size, gap)
     }
 
     /// Divider between the outline and the editor; drag to resize the outline.
@@ -103,13 +125,13 @@ struct ContentView: View {
             }
     }
 
-    private func dot(_ i: Int) -> some View {
+    private func dot(_ i: Int, size: CGFloat) -> some View {
         let color = NoteStore.colors[i]
         let isSelected = store.selected == i
         return Circle()
             .fill(store.notes[i].isEmpty ? Color.clear : color)
-            .overlay(Circle().strokeBorder(color, lineWidth: 1.5))
-            .frame(width: 12, height: 12)
+            .overlay(Circle().strokeBorder(color, lineWidth: size < 10 ? 1.2 : 1.5))
+            .frame(width: size, height: size)
             .scaleEffect(isSelected ? 1.3 : 1)
             .opacity(isSelected ? 1 : 0.7)
             .padding(3)

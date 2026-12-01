@@ -4,7 +4,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-export VERSION="${VERSION:-0.1.0}"
+export VERSION="${VERSION:-0.2.0}"
 ./scripts/build_app.sh
 
 VOL="EzNote ${VERSION}"

@@ -51,6 +51,8 @@ struct EzNoteApp: App {
                     .keyboardShortcut("f", modifiers: [.command, .shift])
                 AppearancePicker()
                     .environmentObject(store)
+                Divider()
+                Button("新手教程") { store.showOnboarding = true }
             }
         }
 
@@ -98,6 +100,10 @@ struct MenuBarMenu: View {
         }
         AppearancePicker()
         Toggle("显示 Dock 图标", isOn: $store.showInDock)
+        Button("新手教程") {
+            store.showOnboarding = true
+            MainWindow.show()
+        }
         Divider()
         Button("退出 EzNote") { NSApp.terminate(nil) }
             .keyboardShortcut("q")

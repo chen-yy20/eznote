@@ -29,6 +29,7 @@ final class NoteStore: ObservableObject {
     @Published var outlineWidth: CGFloat {
         didSet { UserDefaults.standard.set(Double(outlineWidth), forKey: "outlineWidth") }
     }
+    @Published var showOnboarding: Bool
     /// Sidebar width when the current resize drag started.
     var outlineDragStart: CGFloat?
     @Published var showInDock: Bool {
@@ -61,6 +62,7 @@ final class NoteStore: ObservableObject {
         showOutline = UserDefaults.standard.bool(forKey: "showOutline")
         outlineWidth = CGFloat(UserDefaults.standard.object(forKey: "outlineWidth") as? Double ?? 140)
         showInDock = UserDefaults.standard.object(forKey: "showInDock") as? Bool ?? true
+        showOnboarding = !UserDefaults.standard.bool(forKey: "onboardingDone")
         appearance = UserDefaults.standard.string(forKey: "appearance") ?? "system"
         Self.applyAppearance(appearance)
 
@@ -80,6 +82,12 @@ final class NoteStore: ObservableObject {
 
     func toggleOutline() {
         withAnimation(.easeInOut(duration: 0.2)) { showOutline.toggle() }
+    }
+
+    func finishOnboarding() {
+        UserDefaults.standard.set(true, forKey: "onboardingDone")
+        withAnimation(.easeOut(duration: 0.2)) { showOnboarding = false }
+        DispatchQueue.main.async { EzTextView.current?.window?.makeFirstResponder(EzTextView.current) }
     }
 
     func title(of index: Int) -> String {
