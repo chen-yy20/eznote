@@ -1,0 +1,120 @@
+import AppKit
+import SwiftUI
+
+@MainActor
+final class NoteStore: ObservableObject {
+    static let count = 7
+    static let colors: [Color] = [.red, .orange, .yellow, .green, .teal, .blue, .purple]
+
+    @Published private(set) var notes: [String]
+    @Published var selected: Int {
+        didSet { UserDefaults.standard.set(selected, forKey: "selected") }
+    }
+    @Published var isFloating: Bool {
+        didSet { UserDefaults.standard.set(isFloating, forKey: "floating") }
+    }
+    @Published var floatingOpacity: Double {
+        didSet { UserDefaults.standard.set(floatingOpacity, forKey: "floatingOpacity") }
+    }
+    /// "system", "light" or "dark".
+    @Published var appearance: String {
+        didSet {
+            UserDefaults.standard.set(appearance, forKey: "appearance")
+            Self.applyAppearance(appearance)
+        }
+    }
+    @Published var showOutline: Bool {
+        didSet { UserDefaults.standard.set(showOutline, forKey: "showOutline") }
+    }
+    @Published var outlineWidth: CGFloat {
+        didSet { UserDefaults.standard.set(Double(outlineWidth), forKey: "outlineWidth") }
+    }
+    /// Sidebar width when the current resize drag started.
+    var outlineDragStart: CGFloat?
+    @Published var showInDock: Bool {
+        didSet {
+            UserDefaults.standard.set(showInDock, forKey: "showInDock")
+            NSApp.setActivationPolicy(showInDock ? .regular : .accessory)
+            MainWindow.show()
+        }
+    }
+
+    private let directory: URL
+    private var dirty = Set<Int>()
+    private var saveWork: DispatchWorkItem?
+
+    init() {
+        let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        let dir = base.appendingPathComponent("EzNote", isDirectory: true)
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        directory = dir
+        MarkdownStyler.baseURL = dir
+
+        let loaded = (0..<Self.count).map { i in
+            (try? String(contentsOf: Self.fileURL(i, in: dir), encoding: .utf8)) ?? ""
+        }
+        notes = loaded
+        let index = min(max(UserDefaults.standard.integer(forKey: "selected"), 0), Self.count - 1)
+        selected = index
+        isFloating = UserDefaults.standard.bool(forKey: "floating")
+        floatingOpacity = UserDefaults.standard.object(forKey: "floatingOpacity") as? Double ?? 1.0
+        showOutline = UserDefaults.standard.bool(forKey: "showOutline")
+        outlineWidth = CGFloat(UserDefaults.standard.object(forKey: "outlineWidth") as? Double ?? 140)
+        showInDock = UserDefaults.standard.object(forKey: "showInDock") as? Bool ?? true
+        appearance = UserDefaults.standard.string(forKey: "appearance") ?? "system"
+        Self.applyAppearance(appearance)
+
+        NotificationCenter.default.addObserver(
+            forName: NSApplication.willTerminateNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.flush() }
+        }
+    }
+
+    func setText(_ index: Int, _ text: String) {
+        guard notes[index] != text else { return }
+        notes[index] = text
+        dirty.insert(index)
+        scheduleSave()
+    }
+
+    func toggleOutline() {
+        withAnimation(.easeInOut(duration: 0.2)) { showOutline.toggle() }
+    }
+
+    func title(of index: Int) -> String {
+        let line = notes[index].split(separator: "\n").first { !$0.trimmingCharacters(in: .whitespaces).isEmpty }
+        guard let line else { return "（空白）" }
+        let cleaned = line.trimmingCharacters(in: CharacterSet(charactersIn: "#>-*+[] xX").union(.whitespaces))
+        return String(cleaned.prefix(24))
+    }
+
+    func flush() {
+        saveWork?.cancel()
+        for i in dirty {
+            try? notes[i].write(to: Self.fileURL(i, in: directory), atomically: true, encoding: .utf8)
+        }
+        dirty.removeAll()
+    }
+
+    private func scheduleSave() {
+        saveWork?.cancel()
+        let work = DispatchWorkItem { [weak self] in
+            MainActor.assumeIsolated { self?.flush() }
+        }
+        saveWork = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5, execute: work)
+    }
+
+    private static func applyAppearance(_ value: String) {
+        switch value {
+        case "light": NSApp?.appearance = NSAppearance(named: .aqua)
+        case "dark": NSApp?.appearance = NSAppearance(named: .darkAqua)
+        default: NSApp?.appearance = nil
+        }
+    }
+
+    private static func fileURL(_ index: Int, in dir: URL) -> URL {
+        dir.appendingPathComponent("note-\(index + 1).md")
+    }
+}
