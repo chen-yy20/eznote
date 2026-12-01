@@ -19,17 +19,40 @@
 
 ## 安装
 
-1. 到 [Releases](https://github.com/chen-yy20/eznote/releases) 下载最新的 `EzNote-x.y.z.dmg`
-2. 打开 DMG，把 **EzNote** 拖进「应用程序」
-3. 首次打开：EzNote 没有经过 Apple 公证，系统会提示「无法验证开发者」。任选一种方式放行：
-   - 打开「系统设置 → 隐私与安全性」，在页面下方点 **仍要打开**
-   - 或在终端执行：
-
-     ```bash
-     xattr -cr /Applications/EzNote.app
-     ```
-
 支持 macOS 14 及以上，Apple 芯片和 Intel Mac 均可运行。
+
+### 1. 下载并拖入「应用程序」
+
+到 [Releases](https://github.com/chen-yy20/eznote/releases/latest) 下载 `EzNote-x.y.z.dmg`，双击打开，会看到下面的窗口。用鼠标按住左边的 **EzNote** 图标，拖到右边的 **Applications** 文件夹上松开。
+
+![DMG 安装窗口](docs/dmg-window.png)
+
+拖完后可以推出 DMG（在访达侧边栏点 ⏏），然后从「启动台」或「应用程序」文件夹打开 EzNote。请不要直接在 DMG 窗口里双击运行。
+
+### 2. 首次打开时放行
+
+EzNote 是个人开发的免费软件，没有向 Apple 付费公证，所以第一次打开时 macOS 会弹出 **「未打开 EzNote」**（旧版系统显示「无法验证开发者」）。这是正常现象，放行一次以后就不会再提示。
+
+**方法 A：系统设置（推荐）**
+
+1. 在弹窗里点 **完成**。不要点「移到废纸篓」。
+2. 打开 **系统设置 → 隐私与安全性**，滚动到页面最下方的「安全性」部分。
+3. 能看到一行「已阻止使用 EzNote，因为它来自身份不明的开发者」，点旁边的 **仍要打开**。
+4. 输入开机密码或用触控 ID 确认。再次弹窗时点 **仍要打开**。
+
+「仍要打开」按钮只在尝试打开 EzNote 之后大约一小时内显示。如果没看到，先再双击一次 EzNote，然后回到这个页面。
+
+**方法 B：终端命令**
+
+打开「终端」（启动台 → 其他 → 终端），粘贴下面这行并回车，然后正常打开 EzNote：
+
+```bash
+xattr -cr /Applications/EzNote.app
+```
+
+这条命令的作用是去掉系统给下载文件加的“来自互联网”标记。
+
+> macOS 15 起，旧的「右键 → 打开」方法已经不能绕过这个提示，请用上面的方法。
 
 ## 快捷键
 
@@ -57,7 +80,7 @@
 VERSION=0.2.0 ./scripts/make_dmg.sh
 ```
 
-图标由 `scripts/make_icon.swift` 绘制：`swift scripts/make_icon.swift Resources/AppIcon.icns`。
+图标由 `scripts/make_icon.swift` 绘制：`swift scripts/make_icon.swift Resources/AppIcon.icns`。DMG 窗口的背景由 `scripts/make_dmg_background.swift` 绘制，窗口里附带的说明文件是 `scripts/dmg_readme.txt`。打包时需要允许终端控制「访达」，用来摆放图标位置。
 
 ## 许可证
 
